@@ -1,17 +1,25 @@
 [
   {
-    "name": "hero",
-    "widths": [
-      960,
-      1200
-    ]
-  },
-  {
-    "name": "hero-haruka",
+    "name": "haruka",
     "widths": [
       960,
       1440,
       1920
+    ]
+  },
+  {
+    "name": "midori_maid",
+    "widths": [
+      960,
+      1440,
+      1920
+    ]
+  },
+  {
+    "name": "nagisa",
+    "widths": [
+      960,
+      1200
     ]
   },
   {
