@@ -15,6 +15,10 @@ const { findNewsArticleMock, mediumZoomMock, zoomAttachMock, zoomDetachMock } = 
 })
 
 vi.mock('vue-router', () => ({
+  RouterLink: {
+    props: ['to'],
+    template: '<a :href="to"><slot /></a>'
+  },
   useRoute: () => routeState
 }))
 

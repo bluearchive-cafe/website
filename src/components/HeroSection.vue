@@ -1,14 +1,21 @@
 <template>
   <section id="home" class="hero">
-    <img
-      class="hero-image"
-      :src="currentHeroImage.src"
-      :srcset="currentHeroImage.srcset"
-      sizes="(max-width: 720px) 118vw, 76vw"
-      alt=""
-      decoding="async"
-      fetchpriority="high"
-    />
+    <picture>
+      <source
+        :srcset="currentHeroImage.avifSrcset"
+        sizes="(max-width: 720px) 118vw, 76vw"
+        type="image/avif"
+      />
+      <img
+        class="hero-image"
+        :src="currentHeroImage.src"
+        :srcset="currentHeroImage.srcset"
+        sizes="(max-width: 720px) 118vw, 76vw"
+        alt=""
+        decoding="async"
+        fetchpriority="high"
+      />
+    </picture>
     <div class="hero-shade" />
 
     <v-container class="hero-content" max-width="var(--container-page)">
@@ -52,7 +59,8 @@ const heroImages = heroImageNames.map(({ name, widths }) => {
 
   return {
     src: `${basePath}-${defaultWidth}.webp`,
-    srcset: widths.map((width) => `${basePath}-${width}.webp ${width}w`).join(', ')
+    srcset: widths.map((width) => `${basePath}-${width}.webp ${width}w`).join(', '),
+    avifSrcset: widths.map((width) => `${basePath}-${width}.avif ${width}w`).join(', ')
   }
 })
 

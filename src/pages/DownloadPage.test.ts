@@ -24,6 +24,7 @@ afterEach(() => {
 // 状态请求通过替换全局 fetch 在网络边界打桩,不再 mock 模块内部。
 describe('DownloadPage download dialog wiring', () => {
   it('renders the dialog title and the selected variant notice', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('Network failed'))))
     const { container } = mountDownloadPage()
 
     selectVariant(container, 'Android 平台', '手动安装')

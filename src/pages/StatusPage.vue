@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
 })
 
 function retryStatus() {
-  void clientStatus.load()
+  void clientStatus.load(true)
 }
 
 function scheduleToolbarLoading() {

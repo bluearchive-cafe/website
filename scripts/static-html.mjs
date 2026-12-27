@@ -13,7 +13,7 @@ import { staticRoutes } from '../src/shared/site-routes.mjs'
  * @typedef {Omit<import('../src/shared/seo.mjs').SeoRouteInput, 'type'> & { path?: string, type?: 'website' }} WebsiteRoute
  * @typedef {import('../src/shared/seo.mjs').ArticleSchemaInput & import('../src/shared/seo.mjs').SeoRouteInput & { path: string, type: 'article' }} ArticleRoute
  * @typedef {WebsiteRoute | ArticleRoute} RenderRoute
- * @typedef {{ path: string, title: string, summary?: string }} NoscriptNewsLink
+ * @typedef {{ path: string, title: string, summary?: string, category?: string, publishedAtTimestamp?: number }} NoscriptNewsLink
  */
 
 // 静态回退页的 SEO head 写入序列与浏览器端 src/utils/seo.ts 共用
@@ -101,6 +101,45 @@ function renderNoscriptFallback(doc, route, seo, { notFound, newsLinks }) {
     backLink.setAttribute('href', '/news')
     backLink.textContent = '返回新闻列表'
     main.append(backLink)
+
+    const relatedLinks = newsLinks
+      .filter((item) => item.path !== (route.path ?? '/'))
+      .sort((left, right) => {
+        const categoryRank = Number(right.category === route.category) - Number(left.category === route.category)
+        const leftPublishedAt = left.publishedAtTimestamp ?? 0
+        const rightPublishedAt = right.publishedAtTimestamp ?? 0
+
+        return categoryRank || rightPublishedAt - leftPublishedAt
+      })
+      .slice(0, 3)
+
+    if (relatedLinks.length > 0) {
+      const related = doc.createElement('aside')
+      const relatedHeading = doc.createElement('h2')
+      relatedHeading.textContent = '相关阅读'
+      related.append(relatedHeading)
+
+      const list = doc.createElement('ul')
+
+      for (const item of relatedLinks) {
+        const listItem = doc.createElement('li')
+        const link = doc.createElement('a')
+        link.setAttribute('href', item.path)
+        link.textContent = buildArticleHeadline(item.title)
+        listItem.append(link)
+
+        if (item.summary) {
+          const desc = doc.createElement('p')
+          desc.textContent = item.summary
+          listItem.append(desc)
+        }
+
+        list.append(listItem)
+      }
+
+      related.append(list)
+      main.append(related)
+    }
   } else if (!notFound && newsLinks.length > 0 && (route.path === '/' || route.path === '/news')) {
     const list = doc.createElement('ul')
 

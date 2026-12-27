@@ -103,4 +103,5 @@ async function flushUpdates() {
     await Promise.resolve()
   }
   await nextTick()
+  await nextTick()
 }

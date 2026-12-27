@@ -3,7 +3,7 @@ export const siteName = 'BlueArchive.Cafe'
 export const siteUrl = 'https://bluearchive.cafe/'
 // og/twitter/JSON-LD 共用的站点图片。必须是 public/ 根下真实存在的文件:
 // hero 原图会被 postbuild.mjs 从 dist 删除,optimized/ 是构建产物。
-export const defaultImage = `${siteUrl}og-image.png`
+export const defaultImage = `${siteUrl}og-image.jpg`
 export const defaultImageWidth = '1200'
 export const defaultImageHeight = '630'
 export const defaultImageAlt = `${siteTitle} - 蔚蓝档案汉化服务`

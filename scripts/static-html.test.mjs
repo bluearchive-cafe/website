@@ -33,6 +33,11 @@ describe('renderRouteHtml', () => {
       publishedAt: '2026-01-02T03:04+08:00',
       publishedAtDateTime: '2026-01-02T03:04',
       slug: 'test'
+    }, {
+      newsLinks: [
+        { path: '/news/other', title: '其他文章', summary: '其他摘要', category: '其他', publishedAtTimestamp: 2 },
+        { path: '/news/same-category', title: '同分类文章', summary: '同分类摘要', category: '公告', publishedAtTimestamp: 1 }
+      ]
     })
 
     expect(output).toContain('property="article:published_time" content="2026-01-02T03:04+08:00"')
@@ -43,6 +48,7 @@ describe('renderRouteHtml', () => {
     expect(output).toContain('"wordCount":320')
     expect(output).toContain('<h1>测试文章</h1>')
     expect(output).toContain('href="/news"')
+    expect(output.indexOf('href="/news/same-category"')).toBeLessThan(output.indexOf('href="/news/other"'))
   })
 
   it('escapes html-sensitive characters in serialized article json-ld', () => {

@@ -8,16 +8,24 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const projectRoot = path.resolve(__dirname, '..')
 const sourceDirectory = path.join(projectRoot, 'public/assets/img/hero')
 const outputDirectory = path.join(projectRoot, 'public/assets/img/hero/optimized')
+const optimizedImageDirectory = path.join(projectRoot, 'public/assets/img/optimized')
 const manifestPath = path.join(projectRoot, 'src/content/hero-images.json')
 const targetWidths = [960, 1440, 1920]
 const supportedExtensions = new Set(['.jpg', '.jpeg', '.png', '.webp'])
+const additionalAvifSources = [
+  'assets/img/localization/lobby-original.webp',
+  'assets/img/localization/lobby-localized.webp',
+  'assets/img/about/wechat-sponsor.webp'
+]
 /** @type {(string | { name: string })[]} */
 const heroManifest = JSON.parse(await readFile(manifestPath, 'utf-8'))
 const heroImageNames = heroManifest.map((entry) => (typeof entry === 'string' ? entry : entry.name))
 const heroImageNameSet = new Set(heroImageNames)
 
 await rm(outputDirectory, { force: true, recursive: true })
+await rm(optimizedImageDirectory, { force: true, recursive: true })
 await mkdir(outputDirectory, { recursive: true })
+await mkdir(optimizedImageDirectory, { recursive: true })
 
 const files = (await readdir(sourceDirectory))
   .filter((file) => {
@@ -48,6 +56,17 @@ const optimizedEntries = await Promise.all(
       })
     )
 
+    await Promise.all(
+      widths.map((width) => {
+        const outputPath = path.join(outputDirectory, `${basename}-${width}.avif`)
+
+        return sharp(inputPath)
+          .resize({ width, withoutEnlargement: true })
+          .avif({ effort: 5, quality: 50 })
+          .toFile(outputPath)
+      })
+    )
+
     return { name: basename, widths }
   })
 )
@@ -58,4 +77,18 @@ const orderedManifest = heroImageNames
 
 await writeFile(manifestPath, `${JSON.stringify(orderedManifest, null, 2)}\n`, 'utf-8')
 
-console.log(`Optimized ${files.length} hero images into ${path.relative(projectRoot, outputDirectory)}`)
+await Promise.all(additionalAvifSources.map(async (relativeSource) => {
+  const inputPath = path.join(projectRoot, 'public', relativeSource)
+  const relativeOutput = relativeSource
+    .replace(/^assets\/img\//, '')
+    .replace(/\.[^.]+$/, '.avif')
+  const outputPath = path.join(optimizedImageDirectory, relativeOutput)
+
+  await mkdir(path.dirname(outputPath), { recursive: true })
+  await sharp(inputPath)
+    .avif({ effort: 5, quality: 50 })
+    .toFile(outputPath)
+}))
+
+console.log(`Optimized ${files.length} hero images into ${path.relative(projectRoot, outputDirectory)} with WebP and AVIF variants.`)
+console.log(`Optimized ${additionalAvifSources.length} content images into ${path.relative(projectRoot, optimizedImageDirectory)}.`)

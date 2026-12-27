@@ -1,16 +1,27 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 
 import type { StatusResourceKey } from '../content/status-resources'
-import { fetchStatus, mapStatusResources, type StatusResourceView } from './status'
+import { fetchStatus, mapStatusResources, type StatusData, type StatusResourceView } from './status'
 
 export type ClientStatusState = 'loading' | 'ready' | 'failed'
 
 export interface ClientStatus {
   state: Ref<ClientStatusState>
   resources: Ref<Record<StatusResourceKey, StatusResourceView> | null>
-  load: () => Promise<void>
+  load: (force?: boolean) => Promise<void>
   stop: () => void
 }
+
+export interface ClientStatusOptions {
+  fetchImplementation?: typeof fetch
+  immediate?: boolean
+}
+
+// 下载页只在用户真正打开确认框时读取状态;短时间内从状态页切到下载页时
+// 复用同一份成功结果,避免同一浏览会话重复消耗 API 流量。
+export const statusCacheTtlMs = 60_000
+let cachedStatus: { data: StatusData; expiresAt: number } | null = null
+let sharedStatusRequest: Promise<StatusData> | null = null
 
 export interface ClientStatusNotice {
   color: 'info' | 'warning'
@@ -68,19 +79,30 @@ export function clientStatusNotice(
  * 过期请求防护与卸载清理。下载页与状态页共用,abort 语义只在这里定义一次。
  * fetchStatus 保持依赖注入 seam,测试直接注入 fetch 实现。
  */
-export function useClientStatus({ fetchImplementation }: { fetchImplementation?: typeof fetch } = {}): ClientStatus {
+export function useClientStatus({ fetchImplementation, immediate = true }: ClientStatusOptions = {}): ClientStatus {
   const state = ref<ClientStatusState>('loading')
   const resources = ref<Record<StatusResourceKey, StatusResourceView> | null>(null)
   let activeController: AbortController | null = null
 
-  async function load() {
+  async function load(force = false) {
     activeController?.abort()
     const requestController = new AbortController()
     activeController = requestController
     state.value = 'loading'
 
     try {
-      const statusData = await fetchStatus(requestController.signal, fetchImplementation)
+      const statusData = fetchImplementation
+        ? await fetchStatus(requestController.signal, fetchImplementation)
+        : force
+          ? await fetchStatus(requestController.signal)
+          : await getCachedStatus()
+
+      if (!fetchImplementation && force) {
+        cachedStatus = {
+          data: statusData,
+          expiresAt: Date.now() + statusCacheTtlMs
+        }
+      }
 
       if (activeController === requestController) {
         resources.value = mapStatusResources(statusData)
@@ -103,7 +125,9 @@ export function useClientStatus({ fetchImplementation }: { fetchImplementation?:
   }
 
   onMounted(() => {
-    void load()
+    if (immediate) {
+      void load()
+    }
   })
 
   onBeforeUnmount(() => {
@@ -111,6 +135,36 @@ export function useClientStatus({ fetchImplementation }: { fetchImplementation?:
   })
 
   return { state, resources, load, stop }
+}
+
+function getCachedStatus() {
+  const now = Date.now()
+
+  if (cachedStatus && cachedStatus.expiresAt > now) {
+    return Promise.resolve(cachedStatus.data)
+  }
+
+  if (sharedStatusRequest) {
+    return sharedStatusRequest
+  }
+
+  const request = fetchStatus()
+    .then((data) => {
+      cachedStatus = {
+        data,
+        expiresAt: Date.now() + statusCacheTtlMs
+      }
+
+      return data
+    })
+    .finally(() => {
+      if (sharedStatusRequest === request) {
+        sharedStatusRequest = null
+      }
+    })
+
+  sharedStatusRequest = request
+  return request
 }
 
 function isAbortError(error: unknown) {

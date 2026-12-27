@@ -48,7 +48,13 @@ async function createStaticPages(directory, routes) {
   const source = await readFile(indexFile, 'utf-8')
   const newsLinks = routes.flatMap((route) =>
     'type' in route && route.type === 'article'
-      ? [{ path: route.path, title: route.title, summary: route.summary }]
+      ? [{
+          path: route.path,
+          title: route.title,
+          summary: route.summary,
+          category: route.category,
+          publishedAtTimestamp: route.publishedAtTimestamp
+        }]
       : []
   )
 
@@ -203,7 +209,8 @@ function verifyDistAssets(directory, routes) {
   )
 }
 
-const routes = await getSitemapRoutes(await readNewsEntries())
+const newsEntries = await readNewsEntries()
+const routes = await getSitemapRoutes(newsEntries)
 
 await pruneHeroOriginals(distDirectory)
 await createStaticPages(distDirectory, routes)

@@ -54,6 +54,9 @@ web_modules/
 # Generated responsive hero images
 public/assets/img/hero/optimized/
 
+# Generated AVIF variants for content images
+public/assets/img/optimized/
+
 # Generated news content module
 src/content/news.generated.ts
 

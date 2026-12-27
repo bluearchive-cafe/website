@@ -116,7 +116,10 @@
             </v-btn>
           </div>
 
-          <img class="sponsor-qr" :src="sponsorQrSrc" alt="微信赞赏码" loading="lazy" decoding="async">
+          <picture>
+            <source :srcset="sponsorQrAvifSrc" type="image/avif" />
+            <img class="sponsor-qr" :src="sponsorQrSrc" alt="微信赞赏码" loading="lazy" decoding="async">
+          </picture>
         </v-card-text>
       </v-card>
     </v-dialog>
@@ -131,6 +134,7 @@ import { siteTitle } from '../shared/site-routes.mjs'
 
 const publicAssetBase = import.meta.env.BASE_URL
 const sponsorQrSrc = `${publicAssetBase}assets/img/about/wechat-sponsor.webp`
+const sponsorQrAvifSrc = `${publicAssetBase}assets/img/optimized/about/wechat-sponsor.avif`
 const isSponsorQrOpen = ref(false)
 const sponsorTrigger = useTemplateRef<{ $el: HTMLElement }>('sponsorTrigger')
 

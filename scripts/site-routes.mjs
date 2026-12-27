@@ -24,6 +24,7 @@ export async function getSitemapRoutes(newsEntries) {
       wordCount: article.wordCount,
       slug: article.slug,
       summary: article.summary,
+      publishedAtTimestamp: article.publishedAtTimestamp,
       publishedAtDateTime: article.publishedAtDateTime,
       changefreq: 'monthly',
       priority: '0.6',

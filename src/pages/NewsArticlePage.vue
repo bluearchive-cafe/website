@@ -25,6 +25,18 @@
         <!-- articleHtml is sanitized by sanitizeRenderedHtml before rendering -->
         <!-- eslint-disable-next-line vue/no-v-html -->
         <div ref="markdownBodyRef" class="markdown-body" v-html="articleHtml" />
+
+        <aside v-if="relatedArticles.length" class="related-articles" aria-labelledby="related-articles-title">
+          <h2 id="related-articles-title">相关阅读</h2>
+          <ul>
+            <li v-for="related in relatedArticles" :key="related.slug">
+              <RouterLink :to="`/news/${related.slug}`">
+                <strong>{{ related.title }}</strong>
+                <span>{{ related.summary }}</span>
+              </RouterLink>
+            </li>
+          </ul>
+        </aside>
       </article>
 
       <NotFoundState
@@ -46,7 +58,7 @@
 import mediumZoom from 'medium-zoom'
 import type { Zoom } from 'medium-zoom'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 
 import ArticleMeta from '../components/ArticleMeta.vue'
 import CategoryBadge from '../components/CategoryBadge.vue'
@@ -54,6 +66,7 @@ import DraftBadge from '../components/DraftBadge.vue'
 import NotFoundState from '../components/NotFoundState.vue'
 import PinnedBadge from '../components/PinnedBadge.vue'
 import { findNewsArticle } from '../content/news'
+import { newsMetaArticles } from '../content/news-meta'
 
 const route = useRoute()
 const markdownBodyRef = ref<HTMLElement | null>(null)
@@ -61,6 +74,22 @@ let imageZoom: Zoom | null = null
 
 const article = computed(() => findNewsArticle(route.params.slug))
 const articleSlug = computed(() => article.value?.slug)
+const relatedArticles = computed(() => {
+  const currentArticle = article.value
+
+  if (!currentArticle) {
+    return []
+  }
+
+  return newsMetaArticles
+    .filter((candidate) => candidate.slug !== currentArticle.slug)
+    .sort((left, right) => {
+      const categoryRank = Number(right.category === currentArticle.category) - Number(left.category === currentArticle.category)
+
+      return categoryRank || right.publishedAtTimestamp - left.publishedAtTimestamp
+    })
+    .slice(0, 3)
+})
 // 页面标题已是唯一的 h1,正文渲染产物的标题整体下调一级(h6 封顶),
 // 避免文章卡片 h1 与 Markdown 正文 h1 同级并存。
 function shiftHeadingLevels(html: string) {
@@ -417,6 +446,47 @@ h1 {
   padding: 1px 4px;
   background: var(--color-mark);
   color: var(--color-text);
+}
+
+.related-articles {
+  max-width: 740px;
+  margin: var(--space-10) auto 0;
+  padding-top: var(--space-7);
+  border-top: 1px solid var(--color-border);
+}
+
+.related-articles h2 {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text);
+  font-size: var(--md2-type-h6);
+  font-weight: var(--font-weight-subheading);
+}
+
+.related-articles ul {
+  display: grid;
+  gap: var(--inline-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.related-articles a {
+  display: grid;
+  gap: 4px;
+  padding: var(--space-3) var(--inline-gap);
+  border-radius: var(--md2-radius-button);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.related-articles a span {
+  color: var(--color-text-muted);
+  font-size: var(--type-meta);
+  line-height: 1.5;
+}
+
+.related-articles a:hover {
+  background: var(--color-neutral-soft);
 }
 
 /* §3.5: 阅读页在手机上与其余内页使用同一纵向留白。 */

@@ -4,25 +4,31 @@
       <div class="showcase-layout">
         <figure class="comparison">
           <div class="comparison-stage" :style="{ '--split': `${splitPosition}%` }">
-            <img
-              :src="`${assetBase}lobby-original.webp`"
-              alt="日文原版游戏大厅"
-              :aria-hidden="splitPosition === 0"
-              width="1440"
-              height="810"
-              loading="lazy"
-              decoding="async"
-            />
-            <img
-              class="translated-image"
-              :src="`${assetBase}lobby-localized.webp`"
-              alt="汉化版游戏大厅"
-              :aria-hidden="splitPosition === 100"
-              width="1440"
-              height="810"
-              loading="lazy"
-              decoding="async"
-            />
+            <picture>
+              <source :srcset="`${optimizedAssetBase}localization/lobby-original.avif`" type="image/avif" />
+              <img
+                :src="`${assetBase}lobby-original.webp`"
+                alt="日文原版游戏大厅"
+                :aria-hidden="splitPosition === 0"
+                width="1440"
+                height="810"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
+            <picture class="translated-picture">
+              <source :srcset="`${optimizedAssetBase}localization/lobby-localized.avif`" type="image/avif" />
+              <img
+                class="translated-image"
+                :src="`${assetBase}lobby-localized.webp`"
+                alt="汉化版游戏大厅"
+                :aria-hidden="splitPosition === 100"
+                width="1440"
+                height="810"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
 
             <span v-show="splitPosition > 0" class="version-label original-label" aria-hidden="true">日文原版</span>
             <span v-show="splitPosition < 100" class="version-label translated-label" aria-hidden="true">汉化版</span>
@@ -83,6 +89,7 @@ import { ref } from 'vue'
 import { localizationTaskId } from '../content/home-guides'
 
 const assetBase = `${import.meta.env.BASE_URL}assets/img/localization/`
+const optimizedAssetBase = `${import.meta.env.BASE_URL}assets/img/optimized/`
 const splitPosition = ref(50)
 </script>
 
@@ -110,6 +117,11 @@ const splitPosition = ref(50)
   border-radius: var(--radius-card);
   background: var(--color-hero);
   aspect-ratio: 16 / 9;
+}
+
+.comparison-stage picture {
+  position: absolute;
+  inset: 0;
 }
 
 .comparison-stage img {

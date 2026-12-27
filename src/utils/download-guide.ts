@@ -33,7 +33,7 @@ export function useDownloadGuide(
   const showHidden = computed(() => toValue(query).show_hidden === '1')
   const visiblePlatformLinks = computed(() => filterVisiblePlatformLinks(platformLinks, showHidden.value))
 
-  const clientStatus = useClientStatus({ fetchImplementation })
+  const clientStatus = useClientStatus({ fetchImplementation, immediate: false })
 
   const selectedDownloadTitle = computed(() => {
     if (!selectedPlatform.value || !selectedVariant.value) {
@@ -65,6 +65,10 @@ export function useDownloadGuide(
     selectedVariant.value = variant
     downloadAttempted.value = false
     downloadDialog.value = true
+
+    if (platform.statusKey) {
+      void clientStatus.load()
+    }
   }
 
   function markDownloadAttempted() {

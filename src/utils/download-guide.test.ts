@@ -135,9 +135,8 @@ describe('useDownloadGuide', () => {
 
     it('keeps the download flow available when the status request fails', async () => {
       const guide = mountGuide({}, rejectingStatusFetch(new Error('Network failed')))
-      await flushUpdates()
-
       guide.openDownloadGuide(findPlatform('iOS 平台'), findVariant(findPlatform('iOS 平台'), '手动安装'))
+      await flushUpdates()
 
       expect(guide.selectedStatusNotice.value).toMatchObject({ role: 'alert' })
       expect(guide.selectedStatusNotice.value?.message).toContain('暂时无法确认该客户端状态')
@@ -153,10 +152,9 @@ describe('useDownloadGuide', () => {
           localized: { version: '1.0', time: '2026-07-29 12:30:57' }
         }
       }))
-      await flushUpdates()
-
       const platform = findPlatform('iOS 平台')
       guide.openDownloadGuide(platform, findVariant(platform, '手动安装'))
+      await flushUpdates()
 
       expect(guide.selectedStatusNotice.value).toBeNull()
     })
