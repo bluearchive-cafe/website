@@ -5,6 +5,9 @@
 import {
   defaultDescription,
   defaultImage,
+  defaultImageAlt,
+  defaultImageHeight,
+  defaultImageWidth,
   defaultKeywords,
   siteName,
   siteTitle,
@@ -19,6 +22,8 @@ import {
  * @property {string} [robots]
  * @property {'website' | 'article'} [type]
  * @property {string} [publishedAt]
+ * @property {string} [section]
+ * @property {string} [author]
  *
  * @typedef {object} SeoInfo
  * @property {string} title
@@ -27,11 +32,14 @@ import {
  * @property {string} robots
  * @property {'website' | 'article'} type
  * @property {string} publishedAt
+ * @property {string} section
+ * @property {string} author
  *
  * @typedef {object} ArticleSeoInput
  * @property {string} title
  * @property {string} summary
  * @property {string} category
+ * @property {string} [author]
  * @property {string} publishedAt
  * @property {string} publishedAtDateTime
  *
@@ -39,14 +47,34 @@ import {
  * @property {string} title
  * @property {string} author
  * @property {string} publishedAt
- * @property {string} publishedAtDateTime
+ * @property {string} [publishedAtDateTime]
+ * @property {string} [category]
+ * @property {number} [wordCount]
  * @property {string} [summary]
  * @property {string} [description]
  * @property {string} slug
+ *
+ * @typedef {object} BreadcrumbItem
+ * @property {string} name
+ * @property {string} url
  */
 
 /** @type {(title: string) => string} */
 export const articleFallbackDescription = (title) => `${title}，来自 BlueArchive.Cafe 的新闻与公告。`
+
+// 补全无时区 ISO 时间戳为北京时间(+08:00),满足 Schema.org 与 Open Graph 对时区的要求。
+/** @param {string} value */
+export function normalizeIsoDateTime(value) {
+  if (!value) {
+    return ''
+  }
+
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(value)) {
+    return `${value}+08:00`
+  }
+
+  return value
+}
 
 // 路由 → SEO 元数据;未声明的字段按站点默认值补齐。
 /**
@@ -61,7 +89,9 @@ export function resolveRouteSeo(route, { notFound = false } = {}) {
     keywords: route.keywords ?? defaultKeywords,
     robots: route.robots ?? (notFound ? 'noindex, follow' : 'index, follow'),
     type: route.type ?? 'website',
-    publishedAt: route.publishedAt ?? ''
+    publishedAt: normalizeIsoDateTime(route.publishedAt ?? ''),
+    section: route.section ?? '',
+    author: route.author ?? ''
   }
 }
 
@@ -78,7 +108,9 @@ export function buildArticleSeo(article) {
     keywords: `${article.category},${defaultKeywords}`,
     robots: 'index, follow',
     type: 'article',
-    publishedAt: article.publishedAtDateTime
+    publishedAt: normalizeIsoDateTime(article.publishedAtDateTime),
+    section: article.category || '',
+    author: article.author || ''
   }
 }
 
@@ -106,15 +138,22 @@ export function buildArticleHeadline(title) {
  */
 export function buildArticleSchema(article) {
   const description = article.summary || article.description || articleFallbackDescription(article.title)
-
-  return {
+  const url = new URL(`news/${article.slug}`, siteUrl).toString()
+  /** @type {Record<string, unknown>} */
+  const schema = {
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: buildArticleHeadline(article.title),
     author: { '@type': 'Person', name: article.author },
-    datePublished: article.publishedAtDateTime,
+    datePublished: normalizeIsoDateTime(article.publishedAtDateTime || article.publishedAt),
     description,
-    url: new URL(`news/${article.slug}`, siteUrl).toString(),
+    image: defaultImage,
+    inLanguage: 'zh-CN',
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': url
+    },
+    url,
     publisher: {
       '@type': 'Organization',
       name: siteName,
@@ -122,15 +161,68 @@ export function buildArticleSchema(article) {
       logo: { '@type': 'ImageObject', url: defaultImage }
     }
   }
+
+  if (article.category) {
+    schema.articleSection = article.category
+  }
+
+  if (typeof article.wordCount === 'number' && article.wordCount > 0) {
+    schema.wordCount = article.wordCount
+  }
+
+  return schema
+}
+
+/**
+ * 为非首页与非 404 路由生成面包屑项;文章页自动插入"新闻"中间层级。
+ * @param {string} routePath
+ * @param {string} title
+ * @param {{ isArticle?: boolean }} [options]
+ * @returns {BreadcrumbItem[]}
+ */
+export function buildRouteBreadcrumbs(routePath, title, { isArticle = false } = {}) {
+  if (!routePath || routePath === '/') {
+    return []
+  }
+
+  const items = [{ name: '首页', url: siteUrl }]
+
+  if (isArticle) {
+    items.push({ name: '新闻', url: buildRouteUrl('/news') })
+  }
+
+  items.push({ name: buildArticleHeadline(title), url: buildRouteUrl(routePath) })
+
+  return items
+}
+
+/**
+ * @param {BreadcrumbItem[]} items
+ * @returns {Record<string, unknown>}
+ */
+export function buildBreadcrumbSchema(items) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: item.url
+    }))
+  }
 }
 
 // 站点级 JSON-LD:Organization 与 WebSite,构建期注入每个静态页面。
 /** @returns {Array<Record<string, unknown>>} */
 export function buildSiteSchemas() {
+  const organizationId = `${siteUrl}#organization`
+
   return [
     {
       '@context': 'https://schema.org',
       '@type': 'Organization',
+      '@id': organizationId,
       name: siteTitle,
       alternateName: siteName,
       url: siteUrl,
@@ -151,10 +243,13 @@ export function buildSiteSchemas() {
     {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
+      '@id': `${siteUrl}#website`,
       name: siteTitle,
+      alternateName: siteName,
       url: siteUrl,
       description: defaultDescription,
-      inLanguage: 'zh-CN'
+      inLanguage: 'zh-CN',
+      publisher: { '@id': organizationId }
     }
   ]
 }
@@ -165,9 +260,13 @@ export function buildSiteSchemas() {
 /**
  * @param {Document} doc
  * @param {SeoInfo} seo
- * @param {{ url?: string, article?: ArticleSchemaInput | null, siteSchemas?: boolean }} [options]
+ * @param {{ url?: string, article?: ArticleSchemaInput | null, breadcrumbs?: BreadcrumbItem[], siteSchemas?: boolean }} [options]
  */
-export function applySeoToDocument(doc, seo, { url = '', article = null, siteSchemas = false } = {}) {
+export function applySeoToDocument(
+  doc,
+  seo,
+  { url = '', article = null, breadcrumbs = [], siteSchemas = false } = {}
+) {
   doc.title = seo.title
   setMeta(doc, 'name', 'description', seo.description)
   setMeta(doc, 'name', 'keywords', seo.keywords)
@@ -179,13 +278,20 @@ export function applySeoToDocument(doc, seo, { url = '', article = null, siteSch
   setMeta(doc, 'property', 'og:description', seo.description)
   setMeta(doc, 'property', 'og:url', url)
   setMeta(doc, 'property', 'og:image', defaultImage)
-  setMeta(doc, 'name', 'twitter:card', 'summary')
+  setMeta(doc, 'property', 'og:image:width', defaultImageWidth)
+  setMeta(doc, 'property', 'og:image:height', defaultImageHeight)
+  setMeta(doc, 'property', 'og:image:alt', defaultImageAlt)
+  setMeta(doc, 'name', 'twitter:card', 'summary_large_image')
   setMeta(doc, 'name', 'twitter:title', seo.title)
   setMeta(doc, 'name', 'twitter:description', seo.description)
   setMeta(doc, 'name', 'twitter:image', defaultImage)
+  setMeta(doc, 'name', 'twitter:image:alt', defaultImageAlt)
   setMeta(doc, 'property', 'article:published_time', seo.publishedAt)
+  setMeta(doc, 'property', 'article:section', seo.section)
+  setMeta(doc, 'property', 'article:author', seo.author)
   setCanonical(doc, url)
   setArticleSchema(doc, article)
+  setBreadcrumbSchema(doc, breadcrumbs)
   setSiteSchemas(doc, siteSchemas)
 }
 
@@ -242,6 +348,18 @@ function setArticleSchema(doc, article) {
 
   if (article) {
     appendJsonLd(doc, 'jsonld-article', buildArticleSchema(article))
+  }
+}
+
+/**
+ * @param {Document} doc
+ * @param {BreadcrumbItem[]} breadcrumbs
+ */
+function setBreadcrumbSchema(doc, breadcrumbs) {
+  doc.head.querySelector('script[id="jsonld-breadcrumb"]')?.remove()
+
+  if (breadcrumbs.length > 0) {
+    appendJsonLd(doc, 'jsonld-breadcrumb', buildBreadcrumbSchema(breadcrumbs))
   }
 }
 

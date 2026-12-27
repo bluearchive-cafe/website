@@ -4,6 +4,9 @@ export const siteUrl = 'https://bluearchive.cafe/'
 // og/twitter/JSON-LD 共用的站点图片。必须是 public/ 根下真实存在的文件:
 // hero 原图会被 postbuild.mjs 从 dist 删除,optimized/ 是构建产物。
 export const defaultImage = `${siteUrl}og-image.png`
+export const defaultImageWidth = '1200'
+export const defaultImageHeight = '630'
+export const defaultImageAlt = `${siteTitle} - 蔚蓝档案汉化服务`
 export const defaultDescription = 'BlueArchive.Cafe 蔚蓝咖啡厅，提供蔚蓝档案汉化服务、安装教程、公告资讯与客户端下载入口。'
 export const defaultKeywords = '蔚蓝档案,蔚蓝档案汉化,Blue Archive,BlueArchive.Cafe,蔚蓝咖啡厅,汉化教程,客户端下载'
 
@@ -45,7 +48,7 @@ export const staticRoutes = [
     label: '首页',
     path: '/',
     alias: [],
-    title: siteTitle,
+    title: `${siteTitle} - 蔚蓝档案汉化服务`,
     description: defaultDescription,
     changefreq: 'weekly',
     priority: '1.0'
@@ -75,8 +78,8 @@ export const staticRoutes = [
     label: '状态',
     path: '/status',
     alias: [],
-    title: `状态 - ${siteTitle}`,
-    description: '检查汉化客户端与游戏资源包是否已同步至最新官方版本。',
+    title: `资源状态 - ${siteTitle}`,
+    description: '实时检查日服《蔚蓝档案》汉化客户端、文本、语音与图像资源包是否已同步至最新官方版本。',
     changefreq: 'daily',
     priority: '0.7'
   },

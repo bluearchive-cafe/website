@@ -28,7 +28,7 @@ describe('site route manifest', () => {
 })
 
 describe('getSitemapRoutes', () => {
-  it('derives article routes from injected news entries', async () => {
+  it('derives article routes and latest lastmod for home and news from injected news entries', async () => {
     const routes = await getSitemapRoutes([
       {
         slug: 'example-article',
@@ -37,7 +37,8 @@ describe('getSitemapRoutes', () => {
         publishedAt: '2026-01-02 03:04',
         publishedAtDateTime: '2026-01-02T03:04',
         category: '公告',
-        summary: '示例摘要'
+        summary: '示例摘要',
+        wordCount: 120
       }
     ])
 
@@ -46,15 +47,19 @@ describe('getSitemapRoutes', () => {
     expect(articleRoute).toMatchObject({
       slug: 'example-article',
       type: 'article',
-      // 机器可读字段用 ISO,不是展示串。
-      publishedAt: '2026-01-02T03:04',
+      // 机器可读字段用带时区的 ISO,不是展示串。
+      publishedAt: '2026-01-02T03:04+08:00',
       author: '测试作者',
+      category: '公告',
+      wordCount: 120,
       summary: '示例摘要',
       changefreq: 'monthly',
       priority: '0.6',
       lastmod: '2026-01-02'
     })
     expect(articleRoute?.title).toContain('示例文章')
+    expect(routes.find((route) => route.path === '/')?.lastmod).toBe('2026-01-02')
+    expect(routes.find((route) => route.path === '/news')?.lastmod).toBe('2026-01-02')
 
     const staticRoutePaths = scriptStaticRoutes.map((route) => route.path)
     for (const route of routes) {

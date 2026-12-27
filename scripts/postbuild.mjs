@@ -46,9 +46,14 @@ async function pruneHeroOriginals(directory) {
 async function createStaticPages(directory, routes) {
   const indexFile = path.join(directory, 'index.html')
   const source = await readFile(indexFile, 'utf-8')
+  const newsLinks = routes.flatMap((route) =>
+    'type' in route && route.type === 'article'
+      ? [{ path: route.path, title: route.title, summary: route.summary }]
+      : []
+  )
 
   for (const route of routes) {
-    const routeHtml = renderRouteHtml(source, route)
+    const routeHtml = renderRouteHtml(source, route, { newsLinks })
 
     if (route.path === '/') {
       await writeFile(indexFile, routeHtml)

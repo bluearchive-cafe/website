@@ -20,6 +20,8 @@ export async function getSitemapRoutes(newsEntries) {
       path: `/news/${article.slug}`,
       ...seo,
       author: article.author,
+      category: article.category,
+      wordCount: article.wordCount,
       slug: article.slug,
       summary: article.summary,
       publishedAtDateTime: article.publishedAtDateTime,
@@ -29,9 +31,18 @@ export async function getSitemapRoutes(newsEntries) {
     }
   })
 
+  const latestNewsLastmod = newsRoutes
+    .map((route) => route.lastmod)
+    .filter((value) => typeof value === 'string')
+    .sort()
+    .at(-1)
+
   const staticSitemapRoutes = staticRoutes.map((route) => ({
     ...route,
-    description: route.description || defaultDescription
+    description: route.description || defaultDescription,
+    ...(latestNewsLastmod && (route.name === 'home' || route.name === 'news')
+      ? { lastmod: latestNewsLastmod }
+      : {})
   }))
 
   return [...staticSitemapRoutes, ...newsRoutes]
